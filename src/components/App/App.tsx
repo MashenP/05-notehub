@@ -17,7 +17,7 @@ const PER_PAGE = 12;
 export default function App() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [isModalopen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const {
     data,
@@ -70,7 +70,7 @@ export default function App() {
 
       {isFetching && !isLoading && <Loader />}
 
-      {isModalopen && (
+      {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
           <NoteForm onClose={() => setIsModalOpen(false)}
           />

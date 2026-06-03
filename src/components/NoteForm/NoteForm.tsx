@@ -11,6 +11,7 @@ const noteTags: NoteTag[] = [
     'Todo',
     'Work',
     'Personal',
+    'Meeting',
     'Shopping',
 ];
 
