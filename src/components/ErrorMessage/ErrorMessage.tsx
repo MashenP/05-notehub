@@ -1,11 +1,5 @@
 import css from './ErrorMessage.module.css';
 
-interface ErrorMessageProps {
-    message: string;
-}
-
-export default function ErrorMessage({
-    message = 'An error occured. Please try again.',
-}: ErrorMessageProps) {
-    return <p className={css.error}>{message}</p>;
+export default function ErrorMessage() {
+    return <p className={css.error}>Something went wrong. Please try again.</p>;
 }

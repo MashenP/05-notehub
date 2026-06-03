@@ -1,7 +1,9 @@
 import { useId } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ErrorMessage, Field, Form, Formik } from 'formik';
 import * as Yup from 'yup';
 import type { NoteTag } from '../../types/note';
+import { createNote } from '../../services/noteService';
 import type { CreateNoteData } from '../../services/noteService';
 import css from './NoteForm.module.css';
 
@@ -33,31 +35,38 @@ const validationSchema = Yup.object().shape({
 });
 
 interface NoteFormProps {
-    onSubmit: (value: CreateNoteData) => void;
-    onCancel: () => void;
-    isSubmitting: boolean;
+    onClose: () => void;
 }
 
-export default function NoteForm({
-    onSubmit,
-    onCancel,
-    isSubmitting,
-}: NoteFormProps) {
+export default function NoteForm({ onClose }: NoteFormProps) {
     const fieldId = useId();
+    const queryClient = useQueryClient();
+
+    const { mutate, isPending } = useMutation({
+        mutationFn: createNote,
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['notes'] });
+            onClose();
+        },
+    });
+
+    const handleSubmit = (values: CreateNoteData) => {
+        mutate(values);
+    };
+
     return (
         <Formik
             initialValues={initialValues}
             validationSchema={validationSchema}
-            onSubmit={values => {
-                onSubmit(values);
-            }}
+            onSubmit={handleSubmit}
         >
             <Form className={css.form}>
                 <div className={css.formGroup}>
                     <label htmlFor={`${fieldId}-title`}>Title</label>
                     <Field
                         id={`${fieldId}-title`}
-                        type="text" name="title"
+                        type="text"
+                        name="title"
                         className={css.input}
                     />
                     <ErrorMessage
@@ -108,7 +117,7 @@ export default function NoteForm({
                     <button
                         type="button"
                         className={css.cancelButton}
-                        onClick={onCancel}
+                        onClick={onClose}
                     >
                         Cancel
                     </button>
@@ -116,9 +125,9 @@ export default function NoteForm({
                     <button
                         type="submit"
                         className={css.submitButton}
-                        disabled={isSubmitting}
+                        disabled={isPending}
                     >
-                        {isSubmitting ? 'Creating...' : 'Create note'}
+                        {isPending ? 'Creating...' : 'Create note'}
                     </button>
                 </div>
             </Form>

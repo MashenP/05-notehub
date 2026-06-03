@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createNote, deleteNote, fetchNotes } from '../../services/noteService';
-import type { CreateNoteData } from '../../services/noteService';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { fetchNotes } from '../../services/noteService';
 import SearchBox from '../SearchBox/Searchbox';
 import Pagination from '../Pagination/Pagination';
 import NoteList from '../NoteList/NoteList';
@@ -20,45 +19,21 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [isModalopen, setIsModalOpen] = useState(false);
 
-  const queryClient = useQueryClient();
-
   const {
     data,
     isLoading,
     isError,
-    error,
+    isFetching
   } = useQuery({
     queryKey: ['notes', page, search],
     queryFn: () => fetchNotes({ page, perPage: PER_PAGE, search }),
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-      setIsModalOpen(false);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notes'] });
-    },
+    placeholderData: keepPreviousData,
   });
 
   const handleSearch = useDebouncedCallback((value: string) => {
     setSearch(value);
     setPage(1);
   }, 1000);
-
-  const handleCreateNote = (values: CreateNoteData) => {
-    createMutation.mutate(values);
-  };
-
-  const handleDeleteNote = (noteId: string) => {
-    deleteMutation.mutate(noteId);
-  };
 
   const notes = data?.notes ?? [];
   const totalPages = data?.totalPages ?? 0;
@@ -85,30 +60,19 @@ export default function App() {
 
       {isLoading && <Loader />}
 
-      {isError && (
-        <ErrorMessage
-          message={
-            error instanceof Error
-              ? error.message
-              : 'Something went wrong. Please try again.'
-          }
-        />
-      )}
+      {isError && <ErrorMessage />}
 
       {!isLoading && !isError && notes.length === 0 && <EmptyState />}
 
       {!isLoading && !isError && notes.length > 0 && (
-        <NoteList notes={notes} onDelete={handleDeleteNote} />
+        <NoteList notes={notes} />
       )}
 
-      {deleteMutation.isPending && <Loader message='Deleting note...' />}
+      {isFetching && !isLoading && <Loader />}
 
       {isModalopen && (
         <Modal onClose={() => setIsModalOpen(false)}>
-          <NoteForm
-            onSubmit={handleCreateNote}
-            onCancel={() => setIsModalOpen(false)}
-            isSubmitting={createMutation.isPending}
+          <NoteForm onClose={() => setIsModalOpen(false)}
           />
         </Modal>
       )}
