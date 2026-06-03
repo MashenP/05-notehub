@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import css from './Searchbox.module.css';
+import css from './SearchBox.module.css';
 
 interface SearchBoxProps {
     onSearch: (value: string) => void;
